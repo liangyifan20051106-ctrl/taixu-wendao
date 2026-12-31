@@ -25,11 +25,19 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
 
       - name: Install required Android SDK components (Godot 4.8 official toolchain)
         run: |
+          set -euo pipefail
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager             "platform-tools"             "build-tools;36.1.0"             "platforms;android-36"             "cmdline-tools;latest"             "ndk;29.0.14206865"             "cmake;3.22.1"
+          sdkmanager \
+            "build-tools;36.1.0" \
+            "platforms;android-36" \
+            "cmdline-tools;latest" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
 
       - name: Download Godot 4.8-stable binary and matching export templates
         run: |
@@ -38,11 +46,13 @@ jobs:
           TPL_DIR="${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_RELEASE}"
           mkdir -p /tmp/godot /tmp/godot/tpl "${TPL_DIR}"
 
-          wget -q "${GODOT_BASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip"             -O /tmp/godot/godot.zip
+          wget -q "${GODOT_BASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64.zip" \
+            -O /tmp/godot/godot.zip
           unzip -q /tmp/godot/godot.zip -d /tmp/godot
           chmod +x "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64"
 
-          wget -q "${GODOT_BASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_export_templates.tpz"             -O /tmp/godot/templates.tpz
+          wget -q "${GODOT_BASE}/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_export_templates.tpz" \
+            -O /tmp/godot/templates.tpz
           unzip -q /tmp/godot/templates.tpz -d /tmp/godot/tpl
           mv /tmp/godot/tpl/templates/* "${TPL_DIR}/"
 
@@ -62,7 +72,12 @@ jobs:
           set -euo pipefail
           KEYSTORE_PATH="${HOME}/.android/debug.keystore"
           mkdir -p "${HOME}/.android" "${HOME}/.config/godot" build/android
-          keytool -genkey -noprompt -v -keystore "${KEYSTORE_PATH}"             -storepass android -alias androiddebugkey -keypass android             -keyalg RSA -keysize 2048 -validity 10000             -dname "CN=Android Debug,O=Android,C=US"
+
+          keytool -genkey -noprompt -v -keystore "${KEYSTORE_PATH}" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
           keytool -list -keystore "${KEYSTORE_PATH}" -storepass android
 
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${KEYSTORE_PATH}" >> "${GITHUB_ENV}"
@@ -83,12 +98,15 @@ jobs:
       - name: Import and parse project (Godot Headless check)
         run: |
           set -euo pipefail
-          "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64"             --headless --editor --path . --quit
+          "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64" \
+            --headless --editor --path . --quit
 
       - name: Export Android Debug APK
         run: |
           set -euo pipefail
-          "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64"             --headless --verbose --path .             --export-debug "Android" "${APK_OUTPUT}"
+          "/tmp/godot/Godot_v${GODOT_VERSION}-${GODOT_RELEASE}_linux.x86_64" \
+            --headless --verbose --path . \
+            --export-debug "Android" "${APK_OUTPUT}"
 
       - name: Verify generated APK file and debug signature
         run: |
