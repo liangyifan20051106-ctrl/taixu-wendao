@@ -1,12 +1,11 @@
-
 extends Control
 
 ## 《太虚问道》W1-r3 独立 Web 通道与中文字体基线验证场景
 ## 设计说明：
-## 1. 独立采集引擎版本、平台、逻辑视口与 Canvas 尺寸，不依赖 Android 屏幕遥测。
+## 1. 独立采集引擎版本、平台、逻辑视口与窗口尺寸，不依赖 Android 屏幕遥测。
 ## 2. 全屏请求在 gui_input 按下事件中同步直接发起，不使用延迟定时器发起请求。
 ## 3. 请求期间禁止重复发起，并结合事件消费与防抖避免鼠标与触摸重复触发。
-## 4. Web 端通过浏览器 DOM（document.fullscreenElement）核实真实全屏状态，区分成功/失败/超时，失败或超时后允许重试，浏览器外部退出全屏时自动重新同步。
+## 4. Web 端通过浏览器 DOM 核实真实全屏状态，区分成功、失败和超时。
 
 enum FullscreenRequestState {
 	IDLE,
@@ -51,6 +50,7 @@ func _ready() -> void:
 	_render_web_info()
 	_sync_idle_fullscreen_ui()
 	_update_card_layout()
+
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
@@ -101,6 +101,7 @@ func _process(delta: float) -> void:
 			_fullscreen_status_label.text = "全屏状态：退出全屏超时，可再次点击重试或使用浏览器自带手势/按键退出"
 		_update_card_layout()
 
+
 func _on_viewport_size_changed() -> void:
 	_render_web_info()
 	if _fs_state == FullscreenRequestState.IDLE:
@@ -115,13 +116,11 @@ func _on_refresh_pressed() -> void:
 	if _fs_state == FullscreenRequestState.IDLE:
 		_sync_idle_fullscreen_ui()
 	_update_card_layout()
-
-
 func _on_fullscreen_button_gui_input(event: InputEvent) -> void:
 	var is_press: bool = false
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		is_press = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not mb.is_echo()
+		is_press = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		is_press = st.pressed
@@ -131,17 +130,14 @@ func _on_fullscreen_button_gui_input(event: InputEvent) -> void:
 
 	_fullscreen_button.accept_event()
 
-	# 请求进行中禁止重复发起，待确认或超时恢复 IDLE 后可再次尝试
 	if _fs_state != FullscreenRequestState.IDLE:
 		return
 
-	# 防抖避免同一点击同时触发鼠标与触摸事件
 	var now_msec: int = Time.get_ticks_msec()
 	if now_msec - _last_fs_trigger_msec < FULLSCREEN_DEBOUNCE_MSEC:
 		return
 	_last_fs_trigger_msec = now_msec
 
-	# 在有效用户输入事件回调内同步直接发起全屏请求
 	_request_fullscreen_toggle_direct()
 
 
@@ -160,11 +156,14 @@ func _request_fullscreen_toggle_direct() -> void:
 	if actual_fs:
 		_fs_state = FullscreenRequestState.REQUESTING_EXIT
 		_fullscreen_status_label.text = "全屏状态：正在请求退出全屏，等待浏览器确认..."
+		_update_card_layout()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	else:
 		_fs_state = FullscreenRequestState.REQUESTING_ENTER
 		_fullscreen_status_label.text = "全屏状态：正在向浏览器请求进入全屏，等待确认..."
+		_update_card_layout()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
 
 func _is_browser_fullscreen_supported() -> bool:
 	if not OS.has_feature("web"):
@@ -206,8 +205,6 @@ func _sync_external_fullscreen_change() -> void:
 		_fullscreen_status_label.text = "全屏状态：检测到浏览器已退出全屏，已同步为窗口模式（可再次点击进入全屏）"
 	_render_web_info()
 	_update_card_layout()
-
-
 func _update_card_layout() -> void:
 	var vp: Viewport = get_viewport()
 	if vp == null:
@@ -249,7 +246,7 @@ func _render_web_info() -> void:
 
 	var vp: Viewport = get_viewport()
 	var vp_size: Vector2 = vp.get_visible_rect().size if vp != null else Vector2.ZERO
-	var canvas_size: Vector2i = DisplayServer.window_get_size()
+	var window_size: Vector2i = DisplayServer.window_get_size()
 	var orientation_text: String = "横屏" if vp_size.x >= vp_size.y else "竖屏（建议横屏）"
 	var userfs_ok: bool = OS.is_userfs_persistent()
 
@@ -260,12 +257,11 @@ func _render_web_info() -> void:
 			DisplayServer.get_name(),
 			str(OS.has_feature("web"))
 		],
-		"逻辑视口: %s | Canvas 尺寸: %s | 方向判定: %s" % [
+		"逻辑视口: %s | 窗口尺寸 (DisplayServer.window_get_size): %s | 方向判定: %s" % [
 			str(vp_size),
-			str(canvas_size),
+			str(window_size),
 			orientation_text
 		],
-
 		"浏览器本地存储持久化检测 (OS.is_userfs_persistent): %s" % str(userfs_ok),
 		"中文字体抽检: 青云州 · 炼气境 · 筑基境 · 金木水火土 · 问道长生 · 0123456789",
 		"阶段边界: W1-r3 仅验证 Web 导出通路、开源中文字体、横屏提示与全屏切换（不改动 Android 2.1-r4）。"
