@@ -1,34 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://main_scene_uid"]
+extends Node
 
-[ext_resource type="Script" path="res://scripts/Main.gd" id="1_main"]
+## 全局事件总线（阶段 2.1 最小骨架）
+## 仅声明已验收阶段所需信号，避免提前耦合后续业务系统。
 
-[node name="Main" type="Node2D"]
-script = ExtResource("1_main")
-
-[node name="CanvasLayer" type="CanvasLayer" parent="."]
-
-[node name="Control" type="Control" parent="CanvasLayer"]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Label" type="Label" parent="CanvasLayer/Control"]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -100.0
-offset_top = -15.0
-offset_right = 100.0
-offset_bottom = 15.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "Welcome to Godot!"
-horizontal_alignment = 1
-vertical_alignment = 1
-
+signal display_layout_updated(telemetry: Dictionary)
