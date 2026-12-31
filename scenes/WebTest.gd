@@ -165,3 +165,109 @@ func _request_fullscreen_toggle_direct() -> void:
 		_fs_state = FullscreenRequestState.REQUESTING_ENTER
 		_fullscreen_status_label.text = "全屏状态：正在向浏览器请求进入全屏，等待确认..."
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func _is_browser_fullscreen_supported() -> bool:
+	if not OS.has_feature("web"):
+		return true
+	var supported: Variant = JavaScriptBridge.eval("Boolean(document.fullscreenEnabled || document.webkitFullscreenEnabled)")
+	return bool(supported)
+
+
+func _query_actual_fullscreen() -> bool:
+	if OS.has_feature("web"):
+		var dom_fs: Variant = JavaScriptBridge.eval("Boolean(document.fullscreenElement || document.webkitFullscreenElement)")
+		return bool(dom_fs)
+	var mode: DisplayServer.WindowMode = DisplayServer.window_get_mode()
+	return (
+		mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+		or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	)
+
+
+func _sync_idle_fullscreen_ui() -> void:
+	var actual_fs: bool = _query_actual_fullscreen()
+	_last_known_fullscreen = actual_fs
+	_fullscreen_button.text = "退出全屏" if actual_fs else "切换全屏"
+	if actual_fs:
+		_fullscreen_status_label.text = "全屏状态：当前处于全屏模式"
+	else:
+		_fullscreen_status_label.text = "全屏状态：当前为窗口模式（点击下方「切换全屏」按钮主动请求）"
+
+
+func _sync_external_fullscreen_change() -> void:
+	var actual_fs: bool = _query_actual_fullscreen()
+	if actual_fs == _last_known_fullscreen:
+		return
+	_last_known_fullscreen = actual_fs
+	_fullscreen_button.text = "退出全屏" if actual_fs else "切换全屏"
+	if actual_fs:
+		_fullscreen_status_label.text = "全屏状态：已同步为全屏模式"
+	else:
+		_fullscreen_status_label.text = "全屏状态：检测到浏览器已退出全屏，已同步为窗口模式（可再次点击进入全屏）"
+	_render_web_info()
+	_update_card_layout()
+
+
+func _update_card_layout() -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	if vp_size.x <= 0.0:
+		return
+	var available_width: float = maxf(vp_size.x - CARD_MARGIN_X * 2.0, 0.0)
+	var min_width: float = minf(CARD_MIN_WIDTH, available_width)
+	_card.custom_minimum_size.x = clampf(available_width, min_width, CARD_MAX_WIDTH)
+	call_deferred("_sync_card_height")
+
+
+func _sync_card_height() -> void:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return
+	var vp_size: Vector2 = vp.get_visible_rect().size
+	if vp_size.y <= 0.0:
+		return
+	var available_height: float = maxf(vp_size.y - CARD_MARGIN_Y * 2.0, 0.0)
+	var panel_style: StyleBox = _card.get_theme_stylebox("panel")
+	var panel_chrome_y: float = panel_style.get_minimum_size().y if panel_style != null else 0.0
+	var margin_style: StyleBox = _margin.get_theme_stylebox("panel")
+	var margin_chrome_y: float = margin_style.get_minimum_size().y if margin_style != null else 0.0
+	var needed_height: float = ceilf(_vbox.get_combined_minimum_size().y + panel_chrome_y + margin_chrome_y) + 4.0
+	var min_height: float = minf(CARD_MIN_HEIGHT, available_height)
+	_card.custom_minimum_size.y = clampf(needed_height, min_height, available_height)
+
+
+func _render_web_info() -> void:
+	var engine_info: Dictionary = Engine.get_version_info()
+	var engine_ver: String = "%d.%d.%d-%s" % [
+		int(engine_info.get("major", 0)),
+		int(engine_info.get("minor", 0)),
+		int(engine_info.get("patch", 0)),
+		str(engine_info.get("status", "unknown"))
+	]
+
+	var vp: Viewport = get_viewport()
+	var vp_size: Vector2 = vp.get_visible_rect().size if vp != null else Vector2.ZERO
+	var canvas_size: Vector2i = DisplayServer.window_get_size()
+	var orientation_text: String = "横屏" if vp_size.x >= vp_size.y else "竖屏（建议横屏）"
+	var userfs_ok: bool = OS.is_userfs_persistent()
+
+	var lines: PackedStringArray = PackedStringArray([
+		"引擎版本: %s | 平台: %s | 显示后端: %s | Web 特性: %s" % [
+			engine_ver,
+			OS.get_name(),
+			DisplayServer.get_name(),
+			str(OS.has_feature("web"))
+		],
+		"逻辑视口: %s | Canvas 尺寸: %s | 方向判定: %s" % [
+			str(vp_size),
+			str(canvas_size),
+			orientation_text
+		],
+
+		"浏览器本地存储持久化检测 (OS.is_userfs_persistent): %s" % str(userfs_ok),
+		"中文字体抽检: 青云州 · 炼气境 · 筑基境 · 金木水火土 · 问道长生 · 0123456789",
+		"阶段边界: W1-r3 仅验证 Web 导出通路、开源中文字体、横屏提示与全屏切换（不改动 Android 2.1-r4）。"
+	])
+	_telemetry_label.text = "\n".join(lines)
