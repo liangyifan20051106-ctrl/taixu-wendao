@@ -1,0 +1,33 @@
+; Engine configuration file.
+; 《太虚问道》 Phase 2.1-r4 Bootstrap Project — Godot 4.8-stable
+
+config_version=5
+
+[application]
+
+config/name="太虚问道"
+config/description="2D 水墨国风单机离线修仙 RPG（阶段 2.1-r4 工程初始化基线）"
+config/version="0.1.0-p2.1r4"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.8", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+EventBus="*res://core/EventBus.gd"
+DisplayBootstrap="*res://core/DisplayBootstrap.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1
+textures/vram_compression/import_etc2_astc=true
