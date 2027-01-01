@@ -233,7 +233,7 @@ func _on_menu_pressed(index: int) -> void:
 	_last_index = index
 	match index:
 		0:
-			_open_modal("踏入仙途", "角色创建尚未接入。下一阶段将选择出身、灵根与先天禀赋，再进入青云州。", false, false)
+			get_tree().change_scene_to_file("res://scenes/CharacterCreation.tscn")
 		1:
 			_open_modal("继续游戏", "当前仅为主菜单原型，尚未接入存档系统。不会修改或覆盖既有存档。", false, false)
 		2:
