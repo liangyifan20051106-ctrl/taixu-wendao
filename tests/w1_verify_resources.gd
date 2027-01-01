@@ -3,14 +3,14 @@ extends SceneTree
 ## 《太虚问道》W1-r3 资源完整性检查
 ## 检查关键脚本、场景、主题和中文字体是否存在且能够加载。
 
-const RESOURCE_PATHS := PackedStringArray([
+const RESOURCE_PATHS: Array[String] = [
 	"res://assets/fonts/NotoSerifCJKsc-Regular.otf",
 	"res://ui/theme/ink_theme.tres",
 	"res://ui/components/WebViewportGuard.gd",
 	"res://ui/components/WebViewportGuard.tscn",
 	"res://scenes/WebTest.gd",
 	"res://scenes/WebTest.tscn",
-])
+]
 
 func _initialize() -> void:
 	var failed := false
