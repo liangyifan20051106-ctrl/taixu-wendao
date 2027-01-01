@@ -70,7 +70,7 @@ func _build_web_telemetry() -> Dictionary:
 		"orientation": -1,
 		"fallback_used": fallback_used,
 	}
-	func refresh_telemetry() -> Dictionary:
+func refresh_telemetry() -> Dictionary:
 	if OS.has_feature("web"):
 		last_telemetry = _build_web_telemetry()
 		EventBus.display_layout_updated.emit(last_telemetry)
