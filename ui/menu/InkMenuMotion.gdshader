@@ -66,9 +66,12 @@ void fragment() {
 	float vx = uv.x - 0.541;
 	float light_window = smoothstep(-0.025, 0.043, vy) * (1.0 - smoothstep(0.255, 0.405, vy));
 	float beam_width = 0.015 + max(vy, 0.0) * 0.078;
-	float ray1 = exp(-pow((vx + vy * 0.41 + 0.014) / beam_width, 2.0));
-	float ray2 = exp(-pow((vx + vy * 0.15 - 0.026) / (beam_width * 0.78), 2.0));
-	float ray3 = exp(-pow((vx + vy * 0.65 + 0.041) / (beam_width * 0.67), 2.0));
+	float bx1 = (vx + vy * 0.41 + 0.014) / beam_width;
+	float bx2 = (vx + vy * 0.15 - 0.026) / (beam_width * 0.78);
+	float bx3 = (vx + vy * 0.65 + 0.041) / (beam_width * 0.67);
+	float ray1 = exp(-bx1 * bx1);
+	float ray2 = exp(-bx2 * bx2);
+	float ray3 = exp(-bx3 * bx3);
 	float source_luma = dot(texture(TEXTURE, uv).rgb, vec3(0.2126, 0.7152, 0.0722));
 	float airy_only = smoothstep(0.30, 0.72, source_luma);
 	float breathing = 0.36 + 0.42 * (0.5 + 0.5 * sin(t * 0.76)) + 0.20 * (0.5 + 0.5 * sin(t * 1.09 + 1.3));
