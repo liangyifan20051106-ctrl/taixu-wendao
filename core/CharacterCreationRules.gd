@@ -72,8 +72,20 @@ const FLAWS := [
 	{"id":"stranger","name":"陌乡无援","cost":2,"desc":"本地缺乏亲友照应，只能自筹旅费。","effect":"灵石 -15","stones":-15,"hook":"stranger"},
 ]
 
+const APPEARANCES := [
+	{"id":"male_jade","name":"青衫问道","desc":"束发青衣，清峻沉静。","effect":"男 · 青玉长衫"},
+	{"id":"male_ink","name":"行云客","desc":"墨衣行旅，任风来去。","effect":"男 · 墨红行衣"},
+	{"id":"female_jade","name":"素月","desc":"浅玉衣袂，清秀温雅。","effect":"女 · 素玉长襦"},
+	{"id":"female_red","name":"绯影","desc":"绯墨相间，明快利落。","effect":"女 · 玄青武服"},
+]
+const NAMES := ["沈云行","顾清和","林照川","陆听澜","谢遥","江怀序","叶知秋","温疏影","许青芜","苏晏","白栖月","裴临川","闻星河","洛清宁","宋归舟","程云舒"]
+static func random_name(previous: String = "") -> String:
+	var candidates := NAMES.duplicate()
+	candidates.erase(previous)
+	return str(candidates.pick_random())
+
 static func default_draft() -> Dictionary:
-	return {"name":"","origin":0,"mode":1,"age":1,"root_profile":0,"elements":[0],"childhood":0,"talents":[0],"flaws":[],"aspiration":0}
+	return {"name":"","appearance":0,"origin":0,"mode":1,"age":1,"root_profile":0,"elements":[0],"childhood":0,"talents":[0],"flaws":[],"aspiration":0}
 
 static func cleaned_name(raw: String) -> String:
 	return raw.strip_edges()
@@ -124,7 +136,7 @@ static func points_left(draft: Dictionary) -> int:
 static func validate_draft(draft: Dictionary) -> bool:
 	if typeof(draft.get("name")) != TYPE_STRING or not validate_name(draft["name"]):
 		return false
-	for part in [["origin",ORIGINS.size()],["mode",MODES.size()],["age",AGES.size()],["root_profile",ROOT_PROFILES.size()],["childhood",CHILDHOODS.size()],["aspiration",ASPIRATIONS.size()]]:
+	for part in [["appearance",APPEARANCES.size()],["origin",ORIGINS.size()],["mode",MODES.size()],["age",AGES.size()],["root_profile",ROOT_PROFILES.size()],["childhood",CHILDHOODS.size()],["aspiration",ASPIRATIONS.size()]]:
 		var idx: Variant = draft.get(part[0], -1)
 		if typeof(idx) != TYPE_INT or int(idx) < 0 or int(idx) >= int(part[1]):
 			return false
@@ -175,19 +187,11 @@ static func make_profile(draft: Dictionary) -> Dictionary:
 		flaw_ids.append(item["id"])
 		flaw_names.append(item["name"])
 		hooks.append(item["hook"])
-	var base_stats := {"max_hp":100,"max_qi":30,"attack":10,"defense":6,"speed":10}
-	var mapping := {"max_hp":"hp","max_qi":"qi","attack":"atk","defense":"def","speed":"speed"}
-	for k in mapping:
-		var adjustment := 0
-		for source in sources:
-			adjustment += int(source.get(mapping[k],0))
-		base_stats[k] = maxi(1, int(base_stats[k]) + adjustment)
-	var stones := 0
-	for source in sources:
-		stones += int(source.get("stones",0))
+	var stats := attribute_preview(draft)
 	var selected: Array = draft["elements"]
 	return {
 		"name":cleaned_name(str(draft["name"])),
+		"appearance_id":APPEARANCES[draft["appearance"]]["id"],"appearance_name":APPEARANCES[draft["appearance"]]["name"],
 		"realm":"凡人","realm_sub_stage":0,
 		"origin_id":origin["id"],"origin_name":origin["name"],
 		"difficulty_id":mode["id"],"difficulty_name":mode["name"],
@@ -199,8 +203,26 @@ static func make_profile(draft: Dictionary) -> Dictionary:
 		"root_ids":selected.duplicate(),
 		"cultivation_multiplier":roots["multiplier"],
 		"talent_ids":talent_ids,"talent_names":talent_names,"flaw_ids":flaw_ids,"flaw_names":flaw_names,
-		"attributes":base_stats,
-		"starting_stones":maxi(0,stones),
+		"attributes":stats["attributes"],
+		"starting_stones":stats["starting_stones"],
 		"clue_id":origin["clue"],
 		"proposed_hooks":hooks
 	}
+
+static func attribute_preview(draft: Dictionary) -> Dictionary:
+	var sources: Array = [ORIGINS[draft["origin"]],CHILDHOODS[draft["childhood"]],MODES[draft["mode"]],AGES[draft["age"]]]
+	for idx in draft["talents"]:
+		sources.append(TALENTS[idx])
+	for idx in draft["flaws"]:
+		sources.append(FLAWS[idx])
+	var base_stats := {"max_hp":100,"max_qi":30,"attack":10,"defense":6,"speed":10}
+	var mapping := {"max_hp":"hp","max_qi":"qi","attack":"atk","defense":"def","speed":"speed"}
+	for k in mapping:
+		var adjustment := 0
+		for source in sources:
+			adjustment += int(source.get(mapping[k],0))
+		base_stats[k] = maxi(1, int(base_stats[k]) + adjustment)
+	var stones := 0
+	for source in sources:
+		stones += int(source.get("stones",0))
+	return {"attributes":base_stats,"starting_stones":maxi(0,stones)}
