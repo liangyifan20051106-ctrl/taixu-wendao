@@ -27,7 +27,7 @@ func _run() -> void:
 	_expect(art.texture != null and art.material is ShaderMaterial, "原画与实时着色器存在")
 	_expect(absf(stage.size.x / stage.size.y - 16.0/9.0) < 0.02, "保留 16:9 构图")
 	var modal := menu.get_node("Modal") as Control
-	for option: String in ["StartButton", "ContinueButton", "SettingsButton", "ExitButton"]:
+	for option: String in [ "ContinueButton", "SettingsButton", "ExitButton" ]:
 		var b := stage.get_node(option) as Button
 		_expect(b.size.x > 60.0 and b.size.y > 26.0, option + " 有有效触控区域")
 		b.pressed.emit()
@@ -41,7 +41,15 @@ func _run() -> void:
 	menu.call("_toggle_motion")
 	_expect(is_equal_approx(float(m.get_shader_parameter("motion_strength")), 1.0), "动态恢复")
 	menu.call("_close_modal")
-	menu.queue_free()
+	var start_btn := stage.get_node("StartButton") as Button
+	_expect(start_btn.size.x > 60.0 and start_btn.size.y > 26.0, "开始按钮存在触控区域")
+	current_scene = menu
+	start_btn.pressed.emit()
+	await process_frame
+	await process_frame
+	_expect(current_scene != null and current_scene.name == "CharacterCreation", "开始游戏进入真实角色创建")
+	if current_scene != null:
+		current_scene.queue_free()
 	await process_frame
 	print("主菜单验证完成，失败数：", failures)
 	quit(0 if failures == 0 else 1)
